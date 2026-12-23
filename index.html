@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEVICE INTEL | Browser Research</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #080d14;
+    color: #e8f0fa;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 750px;
+    margin: 30px auto;
+}
+
+header {
+    border-bottom: 1px solid #263747;
+    padding-bottom: 20px;
+}
+
+h1 {
+    color: #00e5a0;
+    letter-spacing: 4px;
+}
+
+.subtitle {
+    color: #8495a8;
+    font-size: 13px;
+}
+
+.card {
+    background: #111c28;
+    border: 1px solid #263747;
+    border-radius: 12px;
+    padding: 22px;
+    margin-top: 20px;
+}
+
+h2 {
+    font-size: 17px;
+    color: #00e5a0;
+}
+
+.info {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    border-bottom: 1px solid #263747;
+    padding: 13px 0;
+}
+
+.info span:first-child {
+    color: #91a3b7;
+}
+
+.info span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 15px;
+    background: #00c98c;
+    color: #06120e;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+label {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    line-height: 1.5;
+    color: #b9c7d5;
+    font-size: 13px;
+}
+
+#status {
+    color: #00e5a0;
+    text-align: center;
+    margin-top: 15px;
+}
+
+footer {
+    color: #65778a;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>DEVICE INTEL</h1>
+    <p class="subtitle">BROWSER INFORMATION RESEARCH PROJECT</p>
+    <p class="subtitle">V1.0 // CONSENT-BASED DEVICE REPORTING</p>
+</header>
+
+<div class="card">
+    <h2>01 / DEVICE INFORMATION</h2>
+
+    <div class="info">
+        <span>Operating platform</span>
+        <span id="platform">Loading...</span>
+    </div>
+
+    <div class="info">
+        <span>Browser</span>
+        <span id="browser">Loading...</span>
+    </div>
+
+    <div class="info">
+        <span>Language</span>
+        <span id="language"></span>
+    </div>
+
+    <div class="info">
+        <span>Timezone</span>
+        <span id="timezone"></span>
+    </div>
+
+    <div class="info">
+        <span>Screen resolution</span>
+        <span id="resolution"></span>
+    </div>
+
+    <div class="info">
+        <span>Current date</span>
+        <span id="date"></span>
+    </div>
+
+    <div class="info">
+        <span>Current time</span>
+        <span id="time"></span>
+    </div>
+
+    <div class="info">
+        <span>Battery</span>
+        <span id="battery">Checking availability...</span>
+    </div>
+
+</div>
+
+<div class="card">
+    <h2>02 / SHARE DEVICE REPORT</h2>
+
+    <p class="subtitle">
+        Review the information above. Nothing is submitted
+        until you explicitly choose to share your report.
+    </p>
+
+    <label>
+        <input type="checkbox" id="consent">
+        I have reviewed the information and agree to
+        submit this device report to the project database.
+    </label>
+
+    <button id="submitBtn" disabled>
+        SHARE DEVICE REPORT
+    </button>
+
+    <p id="status"></p>
+</div>
+
+<footer>
+    DEVICE INTEL // EDUCATIONAL CYBERSECURITY PROJECT
+    <br>
+    No information is submitted automatically.
+</footer>
+
+</div>
+
+<script>
+
+// SUPABASE CONFIGURATION
+const SUPABASE_URL = "YOUR_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+// DEVICE INFORMATION
+let batteryLevel = null;
+let chargingStatus = null;
+
+function getBrowser() {
+    const ua = navigator.userAgent;
+
+    if (/Edg\//.test(ua)) return "Microsoft Edge";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Chrome\//.test(ua) && !/Edg\//.test(ua)) return "Chrome";
+    if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return "Safari";
+
+    return "Other / Unidentified";
+}
+
+document.getElementById("platform").innerText =
+    navigator.userAgentData?.platform || navigator.platform || "Unavailable";
+
+document.getElementById("browser").innerText = getBrowser();
+
+document.getElementById("language").innerText =
+    navigator.language || "Unavailable";
+
+document.getElementById("timezone").innerText =
+    Intl.DateTimeFormat().resolvedOptions().timeZone || "Unavailable";
+
+document.getElementById("resolution").innerText =
+    screen.width + " x " + screen.height;
+
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("date").innerText =
+        now.toLocaleDateString();
+
+    document.getElementById("time").innerText =
+        now.toLocaleTimeString();
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// BATTERY INFORMATION
+async function loadBattery() {
+    if (!navigator.getBattery) {
+        document.getElementById("battery").innerText =
+            "Not supported";
+        return;
+    }
+
+    try {
+        const battery = await navigator.getBattery();
+
+        batteryLevel = Math.round(battery.level * 100);
+        chargingStatus = battery.charging;
+
+        document.getElementById("battery").innerText =
+            batteryLevel + "% | " +
+            (chargingStatus ? "Charging" : "Not charging");
+
+        battery.addEventListener("levelchange", () => {
+            batteryLevel = Math.round(battery.level * 100);
+
+            document.getElementById("battery").innerText =
+                batteryLevel + "% | " +
+                (battery.charging ? "Charging" : "Not charging");
+        });
+
+        battery.addEventListener("chargingchange", () => {
+            chargingStatus = battery.charging;
+        });
+
+    } catch {
+        document.getElementById("battery").innerText =
+            "Unavailable";
+    }
+}
+
+loadBattery();
+
+// CONSENT CONTROL
+const consent = document.getElementById("consent");
+const submitBtn = document.getElementById("submitBtn");
+const status = document.getElementById("status");
+
+consent.addEventListener("change", () => {
+    submitBtn.disabled = !consent.checked;
+});
+
+// SUBMIT REPORT
+submitBtn.addEventListener("click", async () => {
+
+    if (!consent.checked) return;
+
+    if (
+        SUPABASE_URL === "https://hbraiakyhrcgdtzwhwnf.supabase.co/rest/v1/" ||
+        SUPABASE_KEY === "sb_publishable_ZyCRiN7QAKmrF3yKlX8K6A_gI0WjQe7"
+    ) {
+        status.innerText = "Supabase configuration is missing.";
+        return;
+    }
+
+    submitBtn.disabled = true;
+    status.innerText = "Submitting your report...";
+
+    const report = {
+        consent: true,
+        device_name: navigator.userAgentData?.platform ||
+                     navigator.platform || "Unknown",
+        browser: getBrowser(),
+        language: navigator.language || "Unknown",
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        screen_resolution: screen.width + " x " + screen.height,
+        battery_percentage: batteryLevel,
+        is_charging: chargingStatus
+    };
+
+    try {
+        const response = await fetch(
+            SUPABASE_URL + "/rest/v1/device_reports",
+            {
+                method: "POST",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + SUPABASE_KEY,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal"
+                },
+                body: JSON.stringify(report)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Submission failed: " + response.status);
+        }
+
+        status.innerText = "Report submitted successfully!";
+
+    } catch (error) {
+        status.innerText = error.message;
+        submitBtn.disabled = false;
+    }
+});
+
+</script>
+
+</body>
+</html>
