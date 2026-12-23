@@ -99,6 +99,7 @@ label {
     color: #00e5a0;
     text-align: center;
     margin-top: 15px;
+    overflow-wrap: anywhere;
 }
 
 footer {
@@ -162,7 +163,6 @@ footer {
         <span>Battery</span>
         <span id="battery">Checking availability...</span>
     </div>
-
 </div>
 
 <div class="card">
@@ -183,7 +183,7 @@ footer {
         SHARE DEVICE REPORT
     </button>
 
-    <p id="status"></p>
+    <p id="status" role="status" aria-live="polite"></p>
 </div>
 
 <footer>
@@ -197,8 +197,8 @@ footer {
 <script>
 
 // SUPABASE CONFIGURATION
-const SUPABASE_URL = "YOUR_PROJECT_URL";
-const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+const SUPABASE_URL = "https://hbraiakyhrcgdtzwhwnf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZyCRiN7QAKmrF3yKlX8K6A_gI0WjQe7";
 
 // DEVICE INFORMATION
 let batteryLevel = null;
@@ -209,14 +209,17 @@ function getBrowser() {
 
     if (/Edg\//.test(ua)) return "Microsoft Edge";
     if (/Firefox\//.test(ua)) return "Firefox";
-    if (/Chrome\//.test(ua) && !/Edg\//.test(ua)) return "Chrome";
-    if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return "Safari";
+    if (/Chrome\//.test(ua)) return "Chrome";
+    if (/Safari\//.test(ua)) return "Safari";
 
     return "Other / Unidentified";
 }
 
+// DISPLAY DEVICE INFORMATION
 document.getElementById("platform").innerText =
-    navigator.userAgentData?.platform || navigator.platform || "Unavailable";
+    navigator.userAgentData?.platform ||
+    navigator.platform ||
+    "Unavailable";
 
 document.getElementById("browser").innerText = getBrowser();
 
@@ -224,11 +227,13 @@ document.getElementById("language").innerText =
     navigator.language || "Unavailable";
 
 document.getElementById("timezone").innerText =
-    Intl.DateTimeFormat().resolvedOptions().timeZone || "Unavailable";
+    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    "Unavailable";
 
 document.getElementById("resolution").innerText =
     screen.width + " x " + screen.height;
 
+// CLOCK
 function updateClock() {
     const now = new Date();
 
@@ -256,23 +261,25 @@ async function loadBattery() {
         batteryLevel = Math.round(battery.level * 100);
         chargingStatus = battery.charging;
 
-        document.getElementById("battery").innerText =
-            batteryLevel + "% | " +
-            (chargingStatus ? "Charging" : "Not charging");
+        function updateBatteryDisplay() {
+            document.getElementById("battery").innerText =
+                batteryLevel + "% | " +
+                (chargingStatus ? "Charging" : "Not charging");
+        }
+
+        updateBatteryDisplay();
 
         battery.addEventListener("levelchange", () => {
             batteryLevel = Math.round(battery.level * 100);
-
-            document.getElementById("battery").innerText =
-                batteryLevel + "% | " +
-                (battery.charging ? "Charging" : "Not charging");
+            updateBatteryDisplay();
         });
 
         battery.addEventListener("chargingchange", () => {
             chargingStatus = battery.charging;
+            updateBatteryDisplay();
         });
 
-    } catch {
+    } catch (error) {
         document.getElementById("battery").innerText =
             "Unavailable";
     }
@@ -295,8 +302,8 @@ submitBtn.addEventListener("click", async () => {
     if (!consent.checked) return;
 
     if (
-        SUPABASE_URL === "https://hbraiakyhrcgdtzwhwnf.supabase.co/rest/v1/" ||
-        SUPABASE_KEY === "sb_publishable_ZyCRiN7QAKmrF3yKlX8K6A_gI0WjQe7"
+        SUPABASE_URL === "YOUR_PROJECT_URL" ||
+        SUPABASE_KEY === "YOUR_PUBLISHABLE_KEY"
     ) {
         status.innerText = "Supabase configuration is missing.";
         return;
@@ -311,7 +318,8 @@ submitBtn.addEventListener("click", async () => {
                      navigator.platform || "Unknown",
         browser: getBrowser(),
         language: navigator.language || "Unknown",
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ||
+                  "Unknown",
         screen_resolution: screen.width + " x " + screen.height,
         battery_percentage: batteryLevel,
         is_charging: chargingStatus
@@ -324,7 +332,6 @@ submitBtn.addEventListener("click", async () => {
                 method: "POST",
                 headers: {
                     "apikey": SUPABASE_KEY,
-                    "Authorization": "Bearer " + SUPABASE_KEY,
                     "Content-Type": "application/json",
                     "Prefer": "return=minimal"
                 },
@@ -333,14 +340,20 @@ submitBtn.addEventListener("click", async () => {
         );
 
         if (!response.ok) {
-            throw new Error("Submission failed: " + response.status);
+            const errorDetails = await response.text();
+
+            throw new Error(
+                "Submission failed (" + response.status + "): " +
+                errorDetails
+            );
         }
 
         status.innerText = "Report submitted successfully!";
 
     } catch (error) {
+        console.error("Submission error:", error);
         status.innerText = error.message;
-        submitBtn.disabled = false;
+        submitBtn.disabled = !consent.checked;
     }
 });
 
@@ -348,3 +361,4 @@ submitBtn.addEventListener("click", async () => {
 
 </body>
 </html>
+
